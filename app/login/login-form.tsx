@@ -1,7 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Eye, EyeOff, Mail } from "lucide-react";
+import { ArrowRight, ChevronRight, Eye, EyeOff, Mail } from "@/app/icons";
+import { useFormStatus } from "react-dom";
+function Submit() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="primary w-full" disabled={pending}>
+      {pending ? (
+        <>
+          <span className="spinner" />
+          Signing in…
+        </>
+      ) : (
+        <>
+          Sign in <ArrowRight />
+        </>
+      )}
+    </button>
+  );
+}
 import { signIn } from "./actions";
 
 export function LoginForm({ feedback }: { feedback: React.ReactNode }) {
@@ -14,7 +32,7 @@ export function LoginForm({ feedback }: { feedback: React.ReactNode }) {
         <label>
           Email address
           <div className="input-icon-wrap">
-            <Mail size={15} className="input-icon" aria-hidden="true" />
+            <Mail size={19} className="input-icon" aria-hidden="true" />
             <input
               type="email"
               autoComplete="username"
@@ -22,7 +40,7 @@ export function LoginForm({ feedback }: { feedback: React.ReactNode }) {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="marketing@example.edu"
+              placeholder="name@example.edu"
               className="pl-9"
             />
           </div>
@@ -45,21 +63,18 @@ export function LoginForm({ feedback }: { feedback: React.ReactNode }) {
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((v) => !v)}
             >
-              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </div>
         </label>
 
         {feedback}
 
-        <button type="submit" className="primary mt-1 w-full">
-          <span>Sign in</span>
-          <ArrowRight size={16} aria-hidden="true" />
-        </button>
+        <Submit />
       </form>
 
       <div className="demo-divider">
-        <span>Demo accounts</span>
+        <span>Demo access</span>
       </div>
 
       <div className="grid gap-2">
@@ -70,9 +85,11 @@ export function LoginForm({ feedback }: { feedback: React.ReactNode }) {
         >
           <div>
             <b>Marketing</b>
+            {" — "}
             <span>Full workspace access</span>
           </div>
           <code>marketing@example.edu</code>
+          <ChevronRight size={16} />
         </button>
         <button
           type="button"
@@ -81,9 +98,11 @@ export function LoginForm({ feedback }: { feedback: React.ReactNode }) {
         >
           <div>
             <b>Admissions advisor</b>
+            {" — "}
             <span>Restricted access</span>
           </div>
           <code>advisor@example.edu</code>
+          <ChevronRight size={16} />
         </button>
       </div>
     </>

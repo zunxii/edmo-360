@@ -1,3 +1,4 @@
+import Loading from "@/app/loading";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -32,7 +33,7 @@ async function CampaignsContent() {
 
 export default function CampaignsPage() {
   return (
-    <Suspense fallback={<p className="p-10">Loading campaigns…</p>}>
+    <Suspense fallback={<Loading />}>
       <CampaignsContent />
     </Suspense>
   );

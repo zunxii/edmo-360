@@ -1,3 +1,4 @@
+import Loading from "@/app/loading";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -46,7 +47,7 @@ async function ActivityContent() {
 
 export default function ActivityPage() {
   return (
-    <Suspense fallback={<p className="p-10">Loading activity…</p>}>
+    <Suspense fallback={<Loading />}>
       <ActivityContent />
     </Suspense>
   );

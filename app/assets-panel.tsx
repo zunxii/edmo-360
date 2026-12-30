@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useTransition, useRef, useEffect } from "react";
+import { EventThumbnail, EmptyOnboardingIllustration } from "./shell";
 import {
-  AlertTriangle,
+  Eye,
+  Landmark,
+  channelIcons,
+  Info,
+  Layers,
+  Users,
+  Target,
+  Picture,
+  ChevronRight,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -22,7 +30,7 @@ import {
   Smartphone,
   Sparkles,
   X,
-} from "lucide-react";
+} from "@/app/icons";
 import {
   CHANNEL_LIMITS,
   validateAssetCompliance,
@@ -34,7 +42,14 @@ import {
   type LaunchSnapshot,
   type RegistrationFormContent,
 } from "@/lib/assets";
-import { displayDate, money, type Campaign } from "@/lib/planning";
+import {
+  channels,
+  displayDate,
+  money,
+  recommend,
+  summarize,
+  type Campaign,
+} from "@/lib/planning";
 import {
   approveAsset,
   generateDrafts,
@@ -97,30 +112,6 @@ function CharCount({ value, max }: { value: string; max: number }) {
   );
 }
 
-function PreparingIllustration() {
-  return (
-    <svg width="140" height="84" viewBox="0 0 140 84" fill="none" aria-hidden="true" className="mx-auto">
-      <rect x="20" y="18" width="38" height="48" rx="5" fill="#F3F3F0" stroke="#1C1C1A" strokeWidth="1.2" />
-      <rect x="28" y="12" width="38" height="48" rx="5" fill="#FFFFFF" stroke="#1C1C1A" strokeWidth="1.2" />
-      <path d="M68 36C84 26 96 26 110 34" stroke="#706F69" strokeWidth="1.2" strokeDasharray="3 3" />
-      <circle cx="112" cy="36" r="14" fill="#FFF0E9" stroke="#ED6944" strokeWidth="1.2" />
-      <path d="M106 36L111 41L119 31" stroke="#ED6944" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function LaunchSuccessIllustration() {
-  return (
-    <svg width="132" height="84" viewBox="0 0 132 84" fill="none" aria-hidden="true">
-      <circle cx="96" cy="24" r="16" fill="#FFF0E9" stroke="#ED6944" strokeWidth="1.2" />
-      <path d="M16 62C42 62 56 40 78 32" stroke="#706F69" strokeWidth="1.2" strokeDasharray="3 3" />
-      <path d="M64 26L94 18L80 45L74 34L64 26Z" fill="#ED6944" stroke="#1C1C1A" strokeWidth="1.25" strokeLinejoin="round" />
-      <circle cx="38" cy="24" r="3" fill="#4A7856" />
-      <rect x="108" y="52" width="6" height="6" rx="1" fill="#ED6944" />
-    </svg>
-  );
-}
-
 function AssetPreview({
   asset,
   campaign,
@@ -134,20 +125,24 @@ function AssetPreview({
     const ad = asset.content as AdContent;
     if (asset.channel === "Google Search") {
       return (
-        <div className="rounded-xl border border-border bg-background/60 p-5">
-          <p className="text-[11px] font-medium text-muted">
-            Sponsored · Connected University
-          </p>
-          <p className="text-xs text-sage">
-            www.example.edu/{campaign.program.toLowerCase().replace(/\s+/g, "-")}
-          </p>
-          <h3 className="mt-1.5 text-lg font-semibold text-foreground">
-            {ad.headline || "Untitled headline"}
-          </h3>
-          <p className="mt-1 text-sm text-muted">
-            {ad.description || "No description provided."}
-          </p>
-          <span className="preview-cta mt-3">{ad.cta || "Register"}</span>
+        <div className="search-stage">
+          <div className="search-result">
+            <div className="flex items-center gap-4">
+              <Landmark size={48} />
+              <div>
+                <strong>Connected University</strong>
+                <p>
+                  www.example.edu/
+                  {campaign.program.toLowerCase().replace(/\s+/g, "-")}
+                </p>
+              </div>
+            </div>
+            <h3>{ad.headline || "Untitled headline"}</h3>
+            <p className="mt-1 text-sm text-muted">
+              {ad.description || "No description provided."}
+            </p>
+            <p className="mt-2 text-xs">{ad.cta}</p>
+          </div>
         </div>
       );
     }
@@ -178,35 +173,51 @@ function AssetPreview({
             <span />
             <span />
           </div>
-          <span>events.example.edu/{campaign.program.toLowerCase().replace(/\s+/g, "-")}</span>
+          <span>
+            events.example.edu/
+            {campaign.program.toLowerCase().replace(/\s+/g, "-")}
+          </span>
           <span />
         </div>
-        <div className="grid gap-4 bg-[#FAF8F4] p-6 sm:p-8">
-          <span className="text-[11px] font-semibold tracking-wider text-accent">
-            CONNECTED UNIVERSITY · {campaign.event_type.toUpperCase()}
-          </span>
-          <h3 className="text-2xl font-semibold tracking-tight text-foreground">
-            {lp.hero_headline || "Untitled hero headline"}
-          </h3>
-          <p className="text-sm text-muted">
-            {lp.hero_subheadline || "No subheadline provided."}
-          </p>
-          <div className="flex flex-wrap gap-3 text-xs font-medium text-foreground">
-            <span>{displayDate(campaign.event_at)}</span>
-            <span>·</span>
-            <span>Virtual &amp; Campus</span>
-          </div>
-          <span className="preview-cta w-fit">{lp.cta_label || "Register"}</span>
-          <div className="mt-2 border-t border-border pt-4">
-            <p className="mb-2 text-xs font-semibold text-foreground">
-              What you&apos;ll learn
+        <div className="landing-brand">
+          <Landmark />
+          Connected University
+        </div>
+        <div className="landing-hero">
+          <div className="grid gap-4">
+            <span className="text-[11px] font-semibold tracking-wider text-accent">
+              {campaign.event_type.toUpperCase()}
+            </span>
+            <h3 className="text-2xl font-semibold tracking-tight text-foreground">
+              {lp.hero_headline || "Untitled hero headline"}
+            </h3>
+            <p className="text-sm text-muted">
+              {lp.hero_subheadline || "No subheadline provided."}
             </p>
-            <ul className="preview-list">
-              {lp.highlights.map((h, i) => (
-                <li key={i}>{h}</li>
-              ))}
-            </ul>
+            <div className="flex flex-wrap gap-3 text-xs font-medium text-foreground">
+              <span>{displayDate(campaign.event_at)}</span>
+              <span>·</span>
+              <span>{campaign.event_type}</span>
+            </div>
+            <span className="preview-cta w-fit">
+              {lp.cta_label || "Register"}
+            </span>
           </div>
+          <div
+            className="landing-photo"
+            role="img"
+            aria-label="Arched university entrance"
+          />
+        </div>
+        <div className="landing-highlights">
+          <p className="mb-2 text-xs font-semibold text-foreground">
+            What you&apos;ll learn
+          </p>
+          <ul className="preview-list">
+            {lp.highlights.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
         </div>
       </div>
     );
@@ -308,9 +319,7 @@ function AssetEditor({
           </span>
           <input
             value={lp.hero_headline}
-            onChange={(e) =>
-              onChange({ ...lp, hero_headline: e.target.value })
-            }
+            onChange={(e) => onChange({ ...lp, hero_headline: e.target.value })}
           />
         </label>
         <label>
@@ -453,7 +462,9 @@ export function ActivityHistory({
                     : "Marketing"}
                 </p>
               </div>
-              <span className="audit-time">{displayDate(entry.created_at)}</span>
+              <span className="audit-time">
+                {displayDate(entry.created_at)}
+              </span>
             </div>
           ))}
         </div>
@@ -475,7 +486,6 @@ export function AssetsAndLaunchPanel({
   launch: LaunchSnapshot | null;
   currentUserId: string;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [generating, setGenerating] = useState(false);
   const [selectedId, setSelectedId] = useState<string>(assets[0]?.id ?? "");
@@ -484,6 +494,18 @@ export function AssetsAndLaunchPanel({
   const [deviceMode, setDeviceMode] = useState<"desktop" | "mobile">("desktop");
   const [launchConfirmed, setLaunchConfirmed] = useState(false);
   const [showLaunchModal, setShowLaunchModal] = useState(false);
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!showLaunchModal) return;
+    const opener = document.activeElement;
+    const dialog = modal.current;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLButtonElement>(".quiet")?.focus();
+    return () => {
+      dialog?.close();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, [showLaunchModal]);
   const [reopenConfirm, setReopenConfirm] = useState(false);
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
@@ -494,7 +516,9 @@ export function AssetsAndLaunchPanel({
   const approvedCount = assets.filter(
     (a) => a.approved_by && a.approved_at,
   ).length;
-  const channelAssets = assets.filter((a) => a.kind === "ad");
+  const channelAssets = channels.flatMap((channel) =>
+    assets.filter((a) => a.kind === "ad" && a.channel === channel),
+  );
   const sharedAssets = assets.filter((a) => a.kind !== "ad");
 
   function runAction(fn: () => Promise<void>) {
@@ -509,6 +533,13 @@ export function AssetsAndLaunchPanel({
     });
   }
 
+  function selectAsset(id: string) {
+    setSelectedId(id);
+    setEditingAssetId(null);
+    setDraftContent(null);
+    setError("");
+    setStatusMsg("");
+  }
   function startEdit(asset: CampaignAsset) {
     setEditingAssetId(asset.id);
     setDraftContent(structuredClone(asset.content));
@@ -516,10 +547,50 @@ export function AssetsAndLaunchPanel({
     setStatusMsg("");
   }
 
+  const ready = campaign.status === "ready_to_launch";
+  const [reviewing, setReviewing] = useState(false);
+  const showLaunch = ready && !reviewing;
+  const rows = recommend(campaign, campaign.recommendations).filter(
+    (row) => row.selected,
+  );
+  const { spend, estimate } = summarize(campaign, rows);
   const isLaunched = campaign.status === "launched";
 
+  const regenerate = activeAsset && (
+    <button
+      type="button"
+      className="quiet quiet-outline"
+      disabled={pending}
+      onClick={() =>
+        runAction(async () => {
+          const res = await regenerateAssetDraft({
+            assetId: activeAsset.id,
+            revision: activeAsset.revision,
+          });
+          if ("error" in res) {
+            setError(res.error);
+            return;
+          }
+          setStatusMsg("Generated next template variant.");
+        })
+      }
+    >
+      <RefreshCw size={14} />
+      Regenerate
+    </button>
+  );
   return (
-    <div className="phase4-stack">
+    <div className="phase4-stack" aria-busy={pending}>
+      {showLaunch && (
+        <header className="launch-heading">
+          <span className="status">
+            <CheckCircle2 />
+            All checks passed
+          </span>
+          <h1>Ready to launch.</h1>
+          <p>Review your campaign details before confirming.</p>
+        </header>
+      )}
       {isLaunched && launch ? (
         <section className="panel section-pad">
           <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl bg-[#FAF8F4] p-6 border border-border">
@@ -538,7 +609,7 @@ export function AssetsAndLaunchPanel({
                 <Lock size={12} /> Read-only snapshot preserved
               </p>
             </div>
-            <LaunchSuccessIllustration />
+            <div className="flight-art" />
           </div>
 
           <div className="launch-metrics">
@@ -579,7 +650,10 @@ export function AssetsAndLaunchPanel({
             <Link href="/campaigns" className="primary">
               Back to campaigns
             </Link>
-            <Link href="/activity" className="quiet quiet-outline rounded-lg px-4 py-2 text-sm font-medium">
+            <Link
+              href="/activity"
+              className="quiet quiet-outline rounded-lg px-4 py-2 text-sm font-medium"
+            >
               View activity history
             </Link>
           </div>
@@ -587,6 +661,17 @@ export function AssetsAndLaunchPanel({
       ) : (
         <>
           <div className="section-actions-bar">
+            {ready && (
+              <button
+                className="quiet quiet-outline"
+                onClick={() => {
+                  setReviewing(!reviewing);
+                  setLaunchConfirmed(false);
+                }}
+              >
+                {reviewing ? "Return to launch" : "Review assets"}
+              </button>
+            )}
             {!reopenConfirm ? (
               <button
                 type="button"
@@ -624,7 +709,6 @@ export function AssetsAndLaunchPanel({
                         return;
                       }
                       setReopenConfirm(false);
-                      router.refresh();
                     })
                   }
                 >
@@ -636,7 +720,7 @@ export function AssetsAndLaunchPanel({
 
           {generating ? (
             <section className="panel empty-editorial">
-              <PreparingIllustration />
+              <EmptyOnboardingIllustration />
               <h2>Preparing your campaign.</h2>
               <p>
                 Creating your channel copy, landing page and registration form.
@@ -649,7 +733,8 @@ export function AssetsAndLaunchPanel({
                   <Check size={14} /> Preparing channel strategy
                 </span>
                 <span className="flex items-center gap-2 font-medium text-foreground">
-                  <Clock size={14} className="text-accent" /> Writing channel-specific copy
+                  <Clock size={14} className="text-accent" /> Writing
+                  channel-specific copy
                 </span>
                 <span className="flex items-center gap-2 text-muted">
                   <Clock size={14} /> Building your landing page
@@ -661,7 +746,7 @@ export function AssetsAndLaunchPanel({
             </section>
           ) : assets.length === 0 ? (
             <section className="panel empty-editorial">
-              <PreparingIllustration />
+              <EmptyOnboardingIllustration />
               <h2>Generate campaign drafts</h2>
               <p>
                 Create one ad draft for each selected channel, plus a shared
@@ -686,7 +771,6 @@ export function AssetsAndLaunchPanel({
                         return;
                       }
                       setStatusMsg("Campaign drafts generated.");
-                      router.refresh();
                     });
                   }}
                 >
@@ -696,405 +780,549 @@ export function AssetsAndLaunchPanel({
               </div>
             </section>
           ) : (
-            <div className="columns">
-              <div className="panel overflow-hidden">
-                <div className="listhead border-b border-border">
-                  <div>
-                    <h2>Review campaign assets</h2>
-                    <p className="text-xs text-muted">
-                      {approvedCount} of {assets.length} approved
-                    </p>
-                  </div>
-                  <div className="w-32">
-                    <progress
-                      value={approvedCount}
-                      max={assets.length}
-                      aria-label="Approved assets"
-                    />
-                  </div>
-                </div>
-
-                <div className="asset-navigator-layout">
-                  <div className="asset-nav-rail" role="tablist">
-                    <p className="asset-nav-group">CHANNEL COPY</p>
-                    <div className="grid gap-1">
-                      {channelAssets.map((asset) => {
-                        const isSelected = activeAsset?.id === asset.id;
-                        const issues = validateAssetCompliance(
-                          asset.kind,
-                          asset.channel,
-                          asset.content,
-                        );
-                        const isApproved =
-                          Boolean(asset.approved_by && asset.approved_at) &&
-                          issues.length === 0;
-                        return (
-                          <button
-                            key={asset.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={isSelected}
-                            className={
-                              isSelected
-                                ? "asset-nav-item active"
-                                : "asset-nav-item"
-                            }
-                            onClick={() => {
-                              setSelectedId(asset.id);
-                              setEditingAssetId(null);
-                              setDraftContent(null);
-                              setError("");
-                              setStatusMsg("");
-                            }}
-                          >
-                            <span className="flex items-center gap-2 truncate">
-                              <Megaphone size={13} />
-                              <span className="truncate">{assetLabel(asset)}</span>
-                            </span>
-                            {isApproved ? (
-                              <CheckCircle2 size={14} className="ok-icon shrink-0" />
-                            ) : issues.length > 0 ? (
-                              <AlertTriangle size={14} className="warn-icon shrink-0" />
-                            ) : (
-                              <Clock size={14} className="muted-icon shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
+            <div
+              className={showLaunch ? "columns launch-layout" : "review-layout"}
+            >
+              {showLaunch ? (
+                <section className="panel launch-overview">
+                  <h2>Campaign overview</h2>
+                  <div className="launch-event">
+                    <EventThumbnail eventType={campaign.event_type} />
+                    <div>
+                      <h3>{campaign.title}</h3>
+                      <p>
+                        <Landmark /> Connected University
+                      </p>
+                      <p>
+                        <Clock /> {displayDate(campaign.event_at)}
+                      </p>
+                      <p>
+                        <Users />
+                        {campaign.audience}
+                      </p>
                     </div>
-
-                    <p className="asset-nav-group">SHARED ASSETS</p>
-                    <div className="grid gap-1">
-                      {sharedAssets.map((asset) => {
-                        const isSelected = activeAsset?.id === asset.id;
-                        const issues = validateAssetCompliance(
-                          asset.kind,
-                          asset.channel,
-                          asset.content,
-                        );
-                        const isApproved =
-                          Boolean(asset.approved_by && asset.approved_at) &&
-                          issues.length === 0;
-                        const Icon =
-                          asset.kind === "landing_page"
-                            ? LayoutTemplate
-                            : FileText;
-                        return (
-                          <button
-                            key={asset.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={isSelected}
-                            className={
-                              isSelected
-                                ? "asset-nav-item active"
-                                : "asset-nav-item"
-                            }
-                            onClick={() => {
-                              setSelectedId(asset.id);
-                              setEditingAssetId(null);
-                              setDraftContent(null);
-                              setError("");
-                              setStatusMsg("");
-                            }}
-                          >
-                            <span className="flex items-center gap-2 truncate">
-                              <Icon size={13} />
-                              <span className="truncate">{assetLabel(asset)}</span>
-                            </span>
-                            {isApproved ? (
-                              <CheckCircle2 size={14} className="ok-icon shrink-0" />
-                            ) : issues.length > 0 ? (
-                              <AlertTriangle size={14} className="warn-icon shrink-0" />
-                            ) : (
-                              <Clock size={14} className="muted-icon shrink-0" />
-                            )}
-                          </button>
-                        );
-                      })}
+                  </div>
+                  <h3>Channel allocation</h3>
+                  <div className="allocation-row">
+                    <span>Channel</span>
+                    <span>Budget</span>
+                    <span>Est. registrations</span>
+                  </div>
+                  {rows.map((row) => {
+                    const Icon = channelIcons[row.channel];
+                    return (
+                      <div key={row.channel} className="allocation-row">
+                        <b>
+                          <Icon />
+                          {row.channel}
+                        </b>
+                        <span>{money(row.budget_cents)}</span>
+                        <span>{row.estimated_registrations}</span>
+                        <Check />
+                      </div>
+                    );
+                  })}
+                  <h3>Shared assets</h3>
+                  {sharedAssets.map((asset) => (
+                    <button
+                      key={asset.id}
+                      className="quiet shared-row"
+                      onClick={() => {
+                        selectAsset(asset.id);
+                        setReviewing(true);
+                        setLaunchConfirmed(false);
+                      }}
+                    >
+                      <FileText />
+                      {assetLabel(asset)}
+                      <span className="status">
+                        <Check size={14} />
+                        Approved
+                      </span>
+                      Preview <ArrowRight />
+                    </button>
+                  ))}
+                </section>
+              ) : (
+                <div
+                  className={
+                    activeAsset?.kind === "landing_page"
+                      ? "review-content landing-review"
+                      : "review-content"
+                  }
+                >
+                  <div className="listhead border-b border-border">
+                    <div>
+                      <h2>Review campaign assets</h2>
+                      <p className="text-xs text-muted">
+                        {approvedCount} of {assets.length} approved
+                      </p>
+                    </div>
+                    <div className="w-32">
+                      <progress
+                        value={approvedCount}
+                        max={assets.length}
+                        aria-label="Approved assets"
+                      />
                     </div>
                   </div>
 
-                  {activeAsset && (
-                    <div className="asset-workspace">
-                      <div className="asset-header">
-                        <div>
-                          <h3>{assetLabel(activeAsset)}</h3>
-                          <p className="text-xs text-muted">
-                            Revision {activeAsset.revision} ·{" "}
-                            {activeAsset.approved_at
-                              ? `Approved ${displayDate(activeAsset.approved_at)}`
-                              : "Needs review"}
-                          </p>
-                        </div>
-
-                        <div className="asset-header-actions">
-                          {activeAsset.kind === "landing_page" &&
-                            editingAssetId !== activeAsset.id && (
-                              <div className="view-toggle">
-                                <button
-                                  type="button"
-                                  aria-label="Desktop preview"
-                                  className={
-                                    deviceMode === "desktop"
-                                      ? "view-btn active"
-                                      : "view-btn"
-                                  }
-                                  onClick={() => setDeviceMode("desktop")}
-                                >
-                                  <Monitor size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label="Mobile preview"
-                                  className={
-                                    deviceMode === "mobile"
-                                      ? "view-btn active"
-                                      : "view-btn"
-                                  }
-                                  onClick={() => setDeviceMode("mobile")}
-                                >
-                                  <Smartphone size={13} />
-                                </button>
-                              </div>
-                            )}
-
-                          <div className="view-toggle">
+                  <div className="asset-navigator-layout">
+                    <label className="mobile-assets">
+                      Campaign asset
+                      <select
+                        value={activeAsset?.id}
+                        onChange={(e) => selectAsset(e.target.value)}
+                      >
+                        {[...channelAssets, ...sharedAssets].map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {assetLabel(a)} ·{" "}
+                            {a.approved_at ? "Approved" : "Needs review"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div
+                      className="asset-nav-rail"
+                      role="group"
+                      aria-label="Campaign assets"
+                    >
+                      <p className="asset-nav-group">CHANNEL COPY</p>
+                      <div className="grid gap-1">
+                        {channelAssets.map((asset) => {
+                          const isSelected = activeAsset?.id === asset.id;
+                          const Icon =
+                            channelIcons[asset.channel ?? ""] ?? Megaphone;
+                          const issues = validateAssetCompliance(
+                            asset.kind,
+                            asset.channel,
+                            asset.content,
+                          );
+                          const isApproved =
+                            Boolean(asset.approved_by && asset.approved_at) &&
+                            issues.length === 0;
+                          return (
                             <button
+                              key={asset.id}
                               type="button"
+
+                              aria-pressed={isSelected}
                               className={
-                                editingAssetId !== activeAsset.id
-                                  ? "tab-btn active min-h-7 px-2.5 py-1"
-                                  : "tab-btn min-h-7 px-2.5 py-1"
+                                isSelected
+                                  ? "asset-nav-item active"
+                                  : "asset-nav-item"
                               }
-                              onClick={() => {
-                                setEditingAssetId(null);
-                                setDraftContent(null);
-                              }}
+                              onClick={() => selectAsset(asset.id)}
                             >
-                              Preview
+                              <span className="flex items-center gap-2 truncate">
+                                <Icon size={19} />
+                                <span className="truncate">
+                                  {assetLabel(asset)}
+                                </span>
+                              </span>
+                              <small>
+                                <i
+                                  className={
+                                    isApproved
+                                      ? "status-dot launched"
+                                      : "status-dot in_review"
+                                  }
+                                />
+                                {isApproved
+                                  ? "Approved"
+                                  : issues.length
+                                    ? "Fix issues"
+                                    : "Needs review"}
+                                <ChevronRight size={14} />
+                              </small>
                             </button>
-                            <button
-                              type="button"
-                              className={
-                                editingAssetId === activeAsset.id
-                                  ? "tab-btn active min-h-7 px-2.5 py-1"
-                                  : "tab-btn min-h-7 px-2.5 py-1"
-                              }
-                              onClick={() => startEdit(activeAsset)}
-                            >
-                              <Edit3 size={12} className="mr-1 inline" />
-                              Edit
-                            </button>
-                          </div>
-                        </div>
+                          );
+                        })}
                       </div>
 
-                      {(() => {
-                        const contentToCheck =
-                          editingAssetId === activeAsset.id && draftContent
-                            ? draftContent
-                            : activeAsset.content;
-                        const issues = validateAssetCompliance(
-                          activeAsset.kind,
-                          activeAsset.channel,
-                          contentToCheck,
-                        );
-                        return (
-                          <>
-                            {issues.length > 0 ? (
-                              <div className="compliance-box" role="alert">
-                                <b>
-                                  {issues.length}{" "}
-                                  {issues.length === 1 ? "issue" : "issues"} to
-                                  resolve
-                                </b>
-                                <ul>
-                                  {issues.map((issue, idx) => (
-                                    <li key={idx}>{issue}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            ) : (
-                              <div className="rounded-lg border border-sage/30 bg-sage-bg px-3.5 py-2.5 text-xs font-medium text-sage">
-                                <Check size={13} className="mr-1.5 inline" />
-                                All compliance checks passed
-                              </div>
-                            )}
+                      <p className="asset-nav-group">SHARED ASSETS</p>
+                      <div className="grid gap-1">
+                        {sharedAssets.map((asset) => {
+                          const isSelected = activeAsset?.id === asset.id;
+                          const issues = validateAssetCompliance(
+                            asset.kind,
+                            asset.channel,
+                            asset.content,
+                          );
+                          const isApproved =
+                            Boolean(asset.approved_by && asset.approved_at) &&
+                            issues.length === 0;
+                          const Icon =
+                            asset.kind === "landing_page"
+                              ? LayoutTemplate
+                              : FileText;
+                          return (
+                            <button
+                              key={asset.id}
+                              type="button"
 
-                            {editingAssetId === activeAsset.id && draftContent ? (
-                              <div className="grid gap-4">
-                                <AssetEditor
-                                  asset={activeAsset}
-                                  draft={draftContent}
-                                  onChange={setDraftContent}
+                              aria-pressed={isSelected}
+                              className={
+                                isSelected
+                                  ? "asset-nav-item active"
+                                  : "asset-nav-item"
+                              }
+                              onClick={() => selectAsset(asset.id)}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <Icon size={13} />
+                                <span className="truncate">
+                                  {assetLabel(asset)}
+                                </span>
+                              </span>
+                              <small>
+                                <i
+                                  className={
+                                    isApproved
+                                      ? "status-dot launched"
+                                      : "status-dot in_review"
+                                  }
                                 />
-                                <div className="asset-save-row">
+                                {isApproved
+                                  ? "Approved"
+                                  : issues.length
+                                    ? "Fix issues"
+                                    : "Needs review"}
+                                <ChevronRight size={14} />
+                              </small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {activeAsset && (
+                      <div className="asset-workspace">
+                        <div className="asset-header">
+                          <div>
+                            <h3>{assetLabel(activeAsset)}</h3>
+                            <p className="text-xs text-muted">
+                              {activeAsset.channel === "Google Search"
+                                ? "Search advertisement"
+                                : activeAsset.approved_at
+                                  ? `Approved ${displayDate(activeAsset.approved_at)}`
+                                  : "Needs review"}
+                            </p>
+                          </div>
+
+                          <div className="asset-header-actions">
+                            {activeAsset.kind === "landing_page" &&
+                              editingAssetId !== activeAsset.id && (
+                                <div className="view-toggle">
                                   <button
                                     type="button"
-                                    className="primary"
-                                    disabled={pending}
-                                    onClick={() =>
-                                      runAction(async () => {
-                                        const res = await saveAssetDraft({
-                                          assetId: activeAsset.id,
-                                          revision: activeAsset.revision,
-                                          content: draftContent,
-                                        });
-                                        if ("error" in res) {
-                                          setError(res.error);
-                                          return;
-                                        }
-                                        setEditingAssetId(null);
-                                        setDraftContent(null);
-                                        setStatusMsg(
-                                          issues.length > 0
-                                            ? "Draft saved with compliance warnings."
-                                            : "Draft saved.",
-                                        );
-                                        router.refresh();
-                                      })
+                                    aria-label="Desktop preview"
+                                    className={
+                                      deviceMode === "desktop"
+                                        ? "view-btn active"
+                                        : "view-btn"
                                     }
+                                    onClick={() => setDeviceMode("desktop")}
                                   >
-                                    Save draft
+                                    <Monitor size={16} /> Desktop
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label="Mobile preview"
+                                    className={
+                                      deviceMode === "mobile"
+                                        ? "view-btn active"
+                                        : "view-btn"
+                                    }
+                                    onClick={() => setDeviceMode("mobile")}
+                                  >
+                                    <Smartphone size={16} /> Mobile
                                   </button>
                                 </div>
-                              </div>
-                            ) : (
-                              <>
-                                <AssetPreview
-                                  asset={activeAsset}
-                                  campaign={campaign}
-                                  deviceMode={deviceMode}
-                                />
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                                  <button
-                                    type="button"
-                                    className="quiet quiet-outline"
-                                    disabled={pending}
-                                    onClick={() =>
-                                      runAction(async () => {
-                                        const res = await regenerateAssetDraft({
-                                          assetId: activeAsset.id,
-                                          revision: activeAsset.revision,
-                                        });
-                                        if ("error" in res) {
-                                          setError(res.error);
-                                          return;
-                                        }
-                                        setStatusMsg(
-                                          "Generated next template variant.",
-                                        );
-                                        router.refresh();
-                                      })
-                                    }
-                                  >
-                                    <RefreshCw size={14} />
-                                    Regenerate
-                                  </button>
+                              )}
 
-                                  {activeAsset.approved_at ? (
-                                    <span className="status">
-                                      <Check size={14} />
-                                      Approved
-                                    </span>
-                                  ) : (
+                            <div className="view-toggle">
+                              <button
+                                type="button"
+                                className={
+                                  editingAssetId !== activeAsset.id
+                                    ? "tab-btn active min-h-7 px-2.5 py-1"
+                                    : "tab-btn min-h-7 px-2.5 py-1"
+                                }
+                                onClick={() => {
+                                  setEditingAssetId(null);
+                                  setDraftContent(null);
+                                }}
+                              >
+                                <Eye size={17} /> Preview
+                              </button>
+                              <button
+                                type="button"
+                                className={
+                                  editingAssetId === activeAsset.id
+                                    ? "tab-btn active min-h-7 px-2.5 py-1"
+                                    : "tab-btn min-h-7 px-2.5 py-1"
+                                }
+                                onClick={() => startEdit(activeAsset)}
+                              >
+                                <Edit3 size={16} className="mr-1 inline" />
+                                Edit
+                              </button>
+                            </div>
+                            {activeAsset.kind === "landing_page" &&
+                              editingAssetId !== activeAsset.id &&
+                              regenerate}
+                          </div>
+                        </div>
+
+                        {(() => {
+                          const contentToCheck =
+                            editingAssetId === activeAsset.id && draftContent
+                              ? draftContent
+                              : activeAsset.content;
+                          const issues = validateAssetCompliance(
+                            activeAsset.kind,
+                            activeAsset.channel,
+                            contentToCheck,
+                          );
+                          return (
+                            <>
+                              {issues.length > 0 ? (
+                                <div className="compliance-box" role="alert">
+                                  <b>
+                                    {issues.length}{" "}
+                                    {issues.length === 1 ? "issue" : "issues"}{" "}
+                                    to resolve
+                                  </b>
+                                  <ul>
+                                    {issues.map((issue, idx) => (
+                                      <li key={idx}>{issue}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ) : (
+                                <div className="compliance-pass">
+                                  {activeAsset.kind === "ad" &&
+                                    activeAsset.channel &&
+                                    CHANNEL_LIMITS[activeAsset.channel] && (
+                                      <>
+                                        <span>
+                                          <Check />
+                                          Headline within{" "}
+                                          {
+                                            CHANNEL_LIMITS[activeAsset.channel]
+                                              .headline
+                                          }{" "}
+                                          characters
+                                        </span>
+                                        <span>
+                                          <Check />
+                                          Description within{" "}
+                                          {
+                                            CHANNEL_LIMITS[activeAsset.channel]
+                                              .description
+                                          }{" "}
+                                          characters
+                                        </span>
+                                      </>
+                                    )}
+                                  <span>
+                                    <Check
+                                      size={13}
+                                      className="mr-1.5 inline"
+                                    />
+                                    All compliance checks passed
+                                  </span>
+                                  <small className="revision-info">
+                                    <History size={16} /> Revision{" "}
+                                    {activeAsset.revision}
+                                    {activeAsset.approved_at &&
+                                      " · Approved " +
+                                        displayDate(activeAsset.approved_at)}
+                                  </small>
+                                </div>
+                              )}
+
+                              {editingAssetId === activeAsset.id &&
+                              draftContent ? (
+                                <div className="grid gap-4">
+                                  <AssetEditor
+                                    asset={activeAsset}
+                                    draft={draftContent}
+                                    onChange={setDraftContent}
+                                  />
+                                  <div className="asset-save-row">
                                     <button
                                       type="button"
                                       className="primary"
-                                      disabled={pending || issues.length > 0}
+                                      disabled={pending}
                                       onClick={() =>
                                         runAction(async () => {
-                                          const res = await approveAsset({
+                                          const res = await saveAssetDraft({
                                             assetId: activeAsset.id,
                                             revision: activeAsset.revision,
+                                            content: draftContent,
                                           });
                                           if ("error" in res) {
                                             setError(res.error);
                                             return;
                                           }
-                                          setStatusMsg("Asset approved.");
-                                          router.refresh();
+                                          setEditingAssetId(null);
+                                          setDraftContent(null);
+                                          setStatusMsg(
+                                            issues.length > 0
+                                              ? "Draft saved with compliance warnings."
+                                              : "Draft saved.",
+                                          );
                                         })
                                       }
                                     >
-                                      <Check size={15} />
-                                      Approve asset
+                                      Save draft
                                     </button>
-                                  )}
+                                  </div>
                                 </div>
-                              </>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
-                </div>
-              </div>
+                              ) : (
+                                <>
+                                  <AssetPreview
+                                    asset={activeAsset}
+                                    campaign={campaign}
+                                    deviceMode={deviceMode}
+                                  />
+                                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                                    {activeAsset.kind === "landing_page" ? (
+                                      <span className="revision-info">
+                                        Revision {activeAsset.revision} ·{" "}
+                                        {issues.length
+                                          ? "Changes required"
+                                          : "Compliance checks passed"}
+                                      </span>
+                                    ) : (
+                                      regenerate
+                                    )}
 
-              <aside className="panel">
-                <h2>
-                  {campaign.status === "ready_to_launch"
-                    ? "Ready to launch."
-                    : "Launch readiness"}
-                </h2>
-                <div>
-                  <p className="text-xs text-muted">Approved assets</p>
-                  <div className="total">
-                    {approvedCount} <span>/ {assets.length}</span>
+                                    {activeAsset.approved_at ? (
+                                      <span className="status">
+                                        <Check size={14} />
+                                        Approved
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="primary"
+                                        disabled={pending || issues.length > 0}
+                                        onClick={() =>
+                                          runAction(async () => {
+                                            const res = await approveAsset({
+                                              assetId: activeAsset.id,
+                                              revision: activeAsset.revision,
+                                            });
+                                            if ("error" in res) {
+                                              setError(res.error);
+                                              return;
+                                            }
+                                            setStatusMsg("Asset approved.");
+                                          })
+                                        }
+                                      >
+                                        <Check size={15} />
+                                        {activeAsset.kind === "landing_page"
+                                          ? "Approve landing page"
+                                          : "Approve asset"}
+                                      </button>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </div>
-                  <progress
-                    value={approvedCount}
-                    max={assets.length}
-                    aria-label="Approved assets"
-                  />
                 </div>
-                {campaign.status === "ready_to_launch" ? (
-                  <>
-                    <ul className="grid gap-1.5 text-xs text-sage">
-                      <li>✓ Strategy approved</li>
-                      <li>✓ All {assets.length} assets approved</li>
-                      <li>✓ Channel limits &amp; consent verified</li>
-                    </ul>
-                    <label className="inline-check">
-                      <input
-                        type="checkbox"
-                        checked={launchConfirmed}
-                        disabled={pending}
-                        onChange={(e) => setLaunchConfirmed(e.target.checked)}
-                      />
-                      <span>
-                        I confirm that all campaign assets are ready for
-                        simulated launch.
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={pending || !launchConfirmed}
-                      onClick={() => setShowLaunchModal(true)}
-                    >
-                      Launch campaign <ArrowRight size={15} />
-                    </button>
-                    <p className="text-[11px] text-muted">
-                      This is a simulation. No ads will be published or money
-                      spent.
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xs text-muted">
-                    Approve every asset to unlock simulated launch confirmation.
+              )}
+              {showLaunch && (
+                <aside className="panel launch-summary">
+                  <h2>Launch summary</h2>
+                  <div className="summary-line">
+                    <Layers />
+                    <b>{money(spend)}</b>Total paid budget
+                  </div>
+                  <div className="summary-line">
+                    <Users />
+                    <b>{estimate}</b>Estimated registrations
+                  </div>
+                  <div className="summary-line">
+                    <Target />
+                    <b>{campaign.goal}</b>Registration goal
+                  </div>
+                  <div className="summary-line">
+                    <Megaphone />
+                    <b>{rows.length}</b>Selected channels
+                  </div>
+                  <div className="summary-line">
+                    <Picture />
+                    <b>
+                      {approvedCount} of {assets.length}
+                    </b>
+                    Assets approved
+                  </div>
+                  <ul className="grid gap-1.5 text-xs text-sage">
+                    {[
+                      "Strategy approved",
+                      "All assets approved",
+                      "Channel limits verified",
+                      "Email consent included",
+                      "No prohibited claims detected",
+                    ].map((label) => (
+                      <li key={label}>
+                        <Check size={16} />
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                  <label className="inline-check">
+                    <input
+                      type="checkbox"
+                      checked={launchConfirmed}
+                      disabled={pending}
+                      onChange={(e) => setLaunchConfirmed(e.target.checked)}
+                    />
+                    <span>
+                      I confirm that all campaign assets are ready for simulated
+                      launch.
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={pending || !launchConfirmed}
+                    onClick={() => setShowLaunchModal(true)}
+                  >
+                    Launch campaign <ArrowRight size={15} />
+                  </button>
+                  <p className="text-[11px] text-muted">
+                    <Info className="inline mr-1" size={15} />
+                    This is a simulation. No ads will be published or money
+                    spent.
                   </p>
-                )}
-              </aside>
+                </aside>
+              )}
             </div>
           )}
         </>
       )}
 
       {showLaunchModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="launch-modal-title">
+        <dialog
+          ref={modal}
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!pending) setShowLaunchModal(false);
+          }}
+          className="launch-dialog"
+          aria-labelledby="launch-modal-title"
+        >
           <div className="modal-card">
             <div className="flex items-start justify-between gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-apricot text-accent">
@@ -1130,7 +1358,7 @@ export function AssetsAndLaunchPanel({
               </div>
               <div className="flex justify-between py-2.5">
                 <span className="text-muted">Paid budget</span>
-                <b className="text-foreground">{money(campaign.budget_cents)}</b>
+                <b className="text-foreground">{money(spend)}</b>
               </div>
             </div>
 
@@ -1166,7 +1394,6 @@ export function AssetsAndLaunchPanel({
                     }
                     setShowLaunchModal(false);
                     setStatusMsg("Campaign launched.");
-                    router.refresh();
                   })
                 }
               >
@@ -1174,14 +1401,21 @@ export function AssetsAndLaunchPanel({
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       <ActivityHistory auditLogs={auditLogs} currentUserId={currentUserId} />
 
-      {(error || statusMsg) && (
+      {(pending || error || statusMsg) && (
         <div className="notice" role={error ? "alert" : "status"}>
-          {error || statusMsg}
+          {pending ? (
+            <>
+              <span className="spinner" />
+              Updating campaign…
+            </>
+          ) : (
+            error || statusMsg
+          )}
         </div>
       )}
     </div>

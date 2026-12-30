@@ -5,12 +5,11 @@ import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   FileText,
   Rocket,
   Search,
   Sparkles,
-} from "lucide-react";
+} from "@/app/icons";
 import type { AuditEntry } from "@/lib/assets";
 import { displayDate, zone } from "@/lib/planning";
 
@@ -111,8 +110,7 @@ export function ActivityView({ items }: { items: ActivityItem[] }) {
   return (
     <>
       <div className="breadcrumb">
-        <Link href="/">Workspace</Link>
-        <ChevronRight size={12} aria-hidden="true" />
+        <Link href="/">Workspace</Link>/
         <span className="text-foreground">Activity</span>
       </div>
 

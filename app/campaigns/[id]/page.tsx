@@ -1,3 +1,4 @@
+import Loading from "@/app/loading";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -10,7 +11,7 @@ async function Campaign({ params }: PageProps<"/campaigns/[id]">) {
 }
 export default function Page(props: PageProps<"/campaigns/[id]">) {
   return (
-    <Suspense fallback={<p>Loading campaign…</p>}>
+    <Suspense fallback={<Loading />}>
       <Campaign {...props} />
     </Suspense>
   );

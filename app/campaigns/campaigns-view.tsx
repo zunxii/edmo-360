@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
-  BriefcaseBusiness,
-  ChevronRight,
   LayoutGrid,
   List,
-  Mail,
-  Megaphone,
   Plus,
-  RefreshCw,
   Search,
-  Users,
-} from "lucide-react";
-import { displayDate, money, recommend, summarize, type Campaign } from "@/lib/planning";
+  channelIcons,
+} from "@/app/icons";
+import {
+  events,
+  displayDate,
+  money,
+  recommend,
+  summarize,
+  type Campaign,
+} from "@/lib/planning";
 import { EventThumbnail } from "../shell";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -26,15 +28,6 @@ const STATUS_LABELS: Record<string, string> = {
   launched: "Launched",
 };
 
-const CHANNEL_ICONS: Record<string, typeof Megaphone> = {
-  "Meta Ads": Megaphone,
-  "Google Search": Search,
-  LinkedIn: BriefcaseBusiness,
-  Retargeting: RefreshCw,
-  Email: Mail,
-  "Organic social": Users,
-};
-
 type TabKey = "all" | "drafts" | "review" | "launched";
 
 export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
@@ -43,6 +36,8 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
   const [sortBy, setSortBy] = useState<"recent" | "date" | "budget">("recent");
   const [view, setView] = useState<"table" | "grid">("table");
 
+  const [page, setPage] = useState(1);
+  const [event, setEvent] = useState("");
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return campaigns
@@ -60,6 +55,7 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
           return false;
         }
         if (tab === "launched" && c.status !== "launched") return false;
+        if (event && event !== c.event_type) return false;
         if (!q) return true;
         return (c.title + " " + c.program + " " + c.event_type)
           .toLowerCase()
@@ -74,13 +70,18 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
         }
         return 0;
       });
-  }, [campaigns, search, tab, sortBy]);
+  }, [campaigns, search, tab, sortBy, event]);
+  const pageSize = 7;
+  const currentPage = Math.min(
+    page,
+    Math.max(1, Math.ceil(filtered.length / pageSize)),
+  );
+  const start = (currentPage - 1) * pageSize;
 
   return (
     <>
       <div className="breadcrumb">
-        <Link href="/">Workspace</Link>
-        <ChevronRight size={12} aria-hidden="true" />
+        <Link href="/">Workspace</Link>/
         <span className="text-foreground">Campaigns</span>
       </div>
 
@@ -98,9 +99,13 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
         </Link>
       </div>
 
-      <div className="panel">
+      <div className="campaigns-list">
         <div className="toolbar">
-          <div className="toolbar-tabs" role="tablist">
+          <div
+            className="toolbar-tabs"
+            role="group"
+            aria-label="Campaign status"
+          >
             {(
               [
                 ["all", "All campaigns"],
@@ -112,10 +117,13 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
               <button
                 key={key}
                 type="button"
-                role="tab"
-                aria-selected={tab === key}
+
+                aria-pressed={tab === key}
                 className={tab === key ? "tab-btn active" : "tab-btn"}
-                onClick={() => setTab(key)}
+                onClick={() => {
+                  setPage(1);
+                  setTab(key);
+                }}
               >
                 {label}
               </button>
@@ -130,11 +138,27 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
                 aria-label="Search campaigns"
                 placeholder="Search campaigns..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setPage(1);
+                  setSearch(e.target.value);
+                }}
                 className="pl-8 py-1.5 text-xs"
               />
             </div>
 
+            <select
+              aria-label="Filter event type"
+              value={event}
+              onChange={(e) => {
+                setEvent(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Filter</option>
+              {events.map((ev) => (
+                <option key={ev}>{ev}</option>
+              ))}
+            </select>
             <select
               aria-label="Sort campaigns"
               value={sortBy}
@@ -143,15 +167,16 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
               }
               className="w-auto py-1.5 text-xs"
             >
-              <option value="recent">Sort: Recent</option>
-              <option value="date">Sort: Event date</option>
-              <option value="budget">Sort: Budget</option>
+              <option value="recent">Sort</option>
+              <option value="date">Event date</option>
+              <option value="budget">Budget</option>
             </select>
 
             <div className="view-toggle" role="group" aria-label="View mode">
               <button
                 type="button"
                 aria-label="List view"
+                aria-pressed={view === "table"}
                 className={view === "table" ? "view-btn active" : "view-btn"}
                 onClick={() => setView("table")}
               >
@@ -160,6 +185,7 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
               <button
                 type="button"
                 aria-label="Grid view"
+                aria-pressed={view === "grid"}
                 className={view === "grid" ? "view-btn active" : "view-btn"}
                 onClick={() => setView("grid")}
               >
@@ -193,7 +219,7 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((c) => {
+                {filtered.slice(start, start + pageSize).map((c, index) => {
                   const selected = c.recommendations.filter((r) => r.selected);
                   const recs = recommend(c, c.recommendations);
                   const { estimate } = summarize(c, recs);
@@ -208,7 +234,11 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
                           href={"/campaigns/" + c.id}
                           className="flex items-center gap-3"
                         >
-                          <EventThumbnail eventType={c.event_type} />
+                          <EventThumbnail
+                            compact
+                            index={index}
+                            eventType={c.event_type}
+                          />
                           <div className="min-w-0">
                             <p className="font-medium text-foreground truncate">
                               {c.title}
@@ -228,8 +258,7 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
                       <td>
                         <div className="channel-stack">
                           {selected.slice(0, 3).map((rec) => {
-                            const Icon =
-                              CHANNEL_ICONS[rec.channel] ?? Megaphone;
+                            const Icon = channelIcons[rec.channel];
                             return (
                               <span
                                 key={rec.channel}
@@ -260,8 +289,14 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
                           </div>
                         </div>
                       </td>
-                      <td className="text-xs text-muted">
-                        {displayDate(c.event_at)}
+                      <td
+                        className="text-xs text-muted"
+                        title={displayDate(c.event_at)}
+                      >
+                        {displayDate(c.event_at)
+                          .split(", ")
+                          .slice(0, 2)
+                          .join(", ")}
                       </td>
                       <td className="text-right">
                         <Link
@@ -276,17 +311,44 @@ export function CampaignsView({ campaigns }: { campaigns: Campaign[] }) {
                 })}
               </tbody>
             </table>
+            <div className="pagination">
+              Showing {start + 1}–{Math.min(start + pageSize, filtered.length)}{" "}
+              of {filtered.length} campaigns{" "}
+              <div>
+                <button
+                  className="quiet"
+                  aria-label="Previous page"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  <ArrowRight className="rotate-180" size={14} />
+                </button>
+                {currentPage}
+                <button
+                  className="quiet"
+                  aria-label="Next page"
+                  disabled={start + pageSize >= filtered.length}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
           <div className="grid gap-4 border-t border-border p-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((c) => (
+            {filtered.map((c, index) => (
               <Link
                 key={c.id}
                 href={"/campaigns/" + c.id}
                 className="grid gap-3 rounded-xl border border-border bg-background/50 p-4 transition-colors hover:bg-background"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <EventThumbnail eventType={c.event_type} />
+                  <EventThumbnail
+                    compact
+                    index={index}
+                    eventType={c.event_type}
+                  />
                   <span className="status-badge">
                     <span className={`status-dot ${c.status}`} />
                     {STATUS_LABELS[c.status] ?? c.status}
