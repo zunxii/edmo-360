@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { GET } from "../app/api/campaigns/route";
-import { supabase } from "../lib/supabase";
-vi.mock("../lib/supabase", () => ({ supabase: vi.fn() }));
+import { supabase } from "../utils/supabase/server";
+vi.mock("../utils/supabase/server", () => ({ supabase: vi.fn() }));
 
 it.each([
   [null, 401],

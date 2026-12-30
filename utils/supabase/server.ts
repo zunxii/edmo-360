@@ -3,7 +3,13 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 export async function supabase(writable = false) {
-  const store = await cookies();
+  return createClient(await cookies(), writable);
+}
+
+export function createClient(
+  store: Awaited<ReturnType<typeof cookies>>,
+  writable = false,
+) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;

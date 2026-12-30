@@ -1,16 +1,34 @@
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-const env = z
+const config = z
   .object({
-    NEXT_PUBLIC_SUPABASE_URL: z.url(),
-    SUPABASE_SECRET_KEY: z.string().min(1),
+    NEXT_PUBLIC_SUPABASE_URL: z.httpUrl(),
+    SUPABASE_SECRET_KEY: z.string().trim().min(1),
     DEMO_MARKETING_PASSWORD: z.string().min(12),
     DEMO_ADVISOR_PASSWORD: z.string().min(12),
   })
-  .parse(process.env);
-if (env.DEMO_MARKETING_PASSWORD === env.DEMO_ADVISOR_PASSWORD)
-  throw new Error("Choose distinct demo passwords.");
+  .safeParse(process.env);
+
+if (!config.success) {
+  console.error("Fix these settings in .env.local before seeding:");
+  for (const issue of config.error.issues) {
+    const key = issue.path[0];
+    const hint =
+      key === "NEXT_PUBLIC_SUPABASE_URL"
+        ? "Use the project URL from Supabase Connect (https://<project-ref>.supabase.co)."
+        : key === "SUPABASE_SECRET_KEY"
+          ? "Use a server secret from Supabase Settings > API Keys."
+          : "Set a password of at least 12 characters.";
+    console.error(`  ${key}: ${hint}`);
+  }
+  process.exit(1);
+}
+const env = config.data;
+if (env.DEMO_MARKETING_PASSWORD === env.DEMO_ADVISOR_PASSWORD) {
+  console.error("Choose distinct demo passwords in .env.local.");
+  process.exit(1);
+}
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });

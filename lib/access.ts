@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase } from "../utils/supabase/server";
 
 export async function plannerAccess() {
   const db = await supabase();

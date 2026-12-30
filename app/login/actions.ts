@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/utils/supabase/server";
 
 export async function signIn(form: FormData) {
   const credentials = z
