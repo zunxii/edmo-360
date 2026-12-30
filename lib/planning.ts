@@ -1,3 +1,4 @@
+import { eventGuidance } from "./event-guidance";
 import { Temporal } from "@js-temporal/polyfill";
 import { z } from "zod";
 
@@ -84,34 +85,35 @@ export type Campaign = Brief & {
 };
 
 export function recommend(b: Brief, choices?: Choice[]) {
-  const professional = /professional|working|executive|career|mba/i.test(
-    b.audience + " " + b.program,
-  );
-  const weights = professional
-    ? [30, 30, 30, 10]
-    : b.event_type === "Campus tour"
-      ? [50, 30, 5, 15]
-      : [40, 35, 15, 10];
+  const { weights, professional, outreach, followUp, share } = eventGuidance(b);
   const costs = [2000, 3000, 5000, 1000, null, null];
   const portions = weights.map((w) => Math.floor((b.budget_cents * w) / 100));
   portions[0] += b.budget_cents - portions.reduce((a, v) => a + v, 0);
   const reasons = [
-    "Reach prospective students who may not be searching yet.",
-    "Capture active searches for " + b.program + ".",
+    outreach,
+    "Reach people searching for " +
+      b.program +
+      " " +
+      b.event_type.toLowerCase() +
+      " details.",
     professional
       ? "Reach working professionals by role and industry."
       : "Reach alumni and professional networks for referrals.",
-    "Remind recent program visitors who haven’t registered.",
-    "Invite existing contacts who opted in to event updates.",
-    "Give current students and alumni an invitation to share.",
+    "Remind visitors who viewed " +
+      b.program +
+      " but haven’t registered for the " +
+      b.event_type.toLowerCase() +
+      ".",
+    followUp,
+    share,
   ];
   const audiences = [
     b.audience,
     b.program + " searchers",
     professional ? b.audience : "Alumni and professional contacts",
-    "Recent program page visitors",
+    "Recent " + b.program + " page visitors",
     "Opted-in " + b.program + " contacts",
-    "University followers",
+    "Connected University students and alumni",
   ];
   return channels.map((channel, i) => {
     const cost = costs[i],
@@ -149,3 +151,11 @@ export function summarize(b: Brief, rows: ReturnType<typeof recommend>) {
           : "";
   return { spend, estimate, error, count: selected.length };
 }
+
+export const STATUS_LABELS: Record<string, string> = {
+  draft: "Draft",
+  recommendations_ready: "Plan ready",
+  in_review: "In review",
+  ready_to_launch: "Ready to launch",
+  launched: "Launched",
+};

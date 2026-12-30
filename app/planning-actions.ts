@@ -1,5 +1,5 @@
 "use server";
-import { createClient } from "@supabase/supabase-js";
+import { getServerClient } from "@/lib/server-client";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { plannerAccess } from "@/lib/access";
@@ -56,11 +56,9 @@ export async function savePlan(
   const summary = summarize(brief, options);
   if (cmd.operation === "approve" && summary.error)
     return { error: summary.error };
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key) return { error: "Campaign saving needs the server Supabase key." };
-  const server = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const server = getServerClient();
+  if (!server)
+    return { error: "Campaign saving needs the server Supabase key." };
   const { data, error } = await server.rpc("save_campaign_plan", {
     actor: access.user.id,
     target,

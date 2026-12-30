@@ -1,0 +1,325 @@
+@media (min-width: 1180px) {
+  .landing-review .asset-header {
+    align-items: center;
+  }
+  .asset-workspace:has(.review-actions) {
+    grid-template-rows: auto auto 1fr auto;
+    align-content: stretch;
+  }
+  .asset-workspace .compliance-pass {
+    align-self: start;
+  }
+  .landing-review .asset-workspace:has(.review-actions) {
+    grid-template-rows: auto 1fr auto;
+  }
+  .asset-workspace > .review-actions {
+    align-self: end;
+    min-height: 4.625rem;
+    position: sticky;
+    bottom: 0;
+    background: #fbfaf8;
+    padding: 1rem 0;
+  }
+  .landing-review .asset-header h3 {
+    font-size: 1.1875rem;
+  }
+  .landing-review .asset-header-actions .tab-btn {
+    padding: 0.375rem 0.625rem;
+  }
+}
+@media (min-width: 1180px) {
+  .workspace:has(.metrics-bar) .page-header {
+    margin-bottom: 1.625rem;
+  }
+  .asset-nav-item {
+    padding-block: 0.5625rem;
+  }
+  .asset-header-actions .tab-btn {
+    padding: 0.625rem 1.25rem;
+    font-size: 1.0625rem;
+  }
+  .asset-header p {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 767px) {
+  .campaigns-list .toolbar-controls .input-icon-wrap {
+    width: 100%;
+  }
+  .campaigns-list .toolbar-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    width: 100%;
+  }
+  .campaigns-list .toolbar-controls .input-icon-wrap {
+    grid-column: 1/-1;
+  }
+  .campaigns-list .toolbar-controls select {
+    width: 100%;
+    max-width: none;
+  }
+  .campaigns-table,
+  .campaigns-table tbody {
+    display: block;
+  }
+  .campaigns-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .campaigns-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .campaigns-table td,
+  .campaigns-table td:first-child {
+    padding: 0;
+    border: none;
+  }
+  .campaigns-table td:first-child,
+  .campaigns-table td:nth-child(6) {
+    grid-column: 1/-1;
+  }
+  .campaigns-table td:nth-child(2) {
+    grid-area: 2/1;
+  }
+  .campaigns-table td:nth-child(3) {
+    display: none;
+  }
+  .campaigns-table td:nth-child(5) {
+    grid-area: 3/2;
+  }
+  .campaigns-table td:nth-child(6) {
+    grid-area: 3/1;
+    justify-self: start;
+  }
+  .campaigns-table td:nth-child(7) {
+    grid-area: 4/2;
+    padding: 0;
+  }
+  .campaigns-table td:nth-child(4) {
+    grid-area: 4/1;
+  }
+  .campaigns-table td:nth-child(4):before {
+    content: "Budget  ";
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .campaigns-table td:nth-child(5):before {
+    content: "Est. registrations";
+    font-size: 0.6875rem;
+    color: var(--color-muted);
+  }
+  .campaigns-table p {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .progress-row {
+    width: 4.75rem;
+    font-size: 0.75rem;
+  }
+  .timeline-item {
+    grid-template-columns: 2.125rem 1fr;
+    gap: 3px 0.75rem;
+  }
+  .timeline-time {
+    grid-column: 2;
+  }
+  .asset-header-actions {
+    width: 100%;
+  }
+  .asset-nav-item {
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+}
+@media (min-width: 768px) {
+  .workspace:has(.phase4-stack) .breadcrumb {
+    margin-bottom: 0.375rem;
+  }
+
+  .workflow-stepper:is([data-step="3"], [data-step="4"]) .stepper-num {
+    background: white;
+    color: var(--color-muted);
+    border: 2px solid #d3cfc7;
+  }
+  .workflow-stepper:is([data-step="3"], [data-step="4"]) .done .stepper-num {
+    border-color: #718d57;
+    color: #66894c;
+  }
+  .workflow-stepper:is([data-step="3"], [data-step="4"]) .done {
+    color: #4d4741;
+  }
+  .workflow-stepper:is([data-step="3"], [data-step="4"]) .done svg {
+    width: 1.3125rem;
+    height: 1.3125rem;
+    stroke-width: 2.5;
+  }
+  .workflow-stepper:is([data-step="3"], [data-step="4"]) .active .stepper-num {
+    border-color: #eb6d43;
+    color: #d55126;
+  }
+  .workflow-stepper[data-step="3"] {
+    padding: 1.25rem 0.625rem;
+  }
+  .workflow-stepper[data-step="3"] .stepper-item {
+    padding: 0.625rem 1rem;
+  }
+  .workflow-stepper[data-step="4"] .stepper-num {
+    background: #e9eddf;
+    border-radius: 0.625rem;
+    border: 0;
+  }
+  .workflow-stepper[data-step="4"] .active .stepper-num {
+    background: #ffdfce;
+    color: var(--color-foreground);
+    border: 0;
+  }
+  .workflow-stepper[data-step="4"] .active {
+    background: none;
+  }
+}
+@media (min-width: 1180px) {
+  .asset-nav-item > span > svg {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .search-result {
+    padding: 1.5rem 1.875rem;
+  }
+  .launch-overview .allocation-row,
+  .launch-event p {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 767px) {
+  .campaign-title,
+  .campaign-sub {
+    white-space: normal;
+  }
+  .campaign-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .campaign-sub {
+    line-height: 1.4;
+  }
+  .brief-actions {
+    padding-block: 0.25rem;
+  }
+}
+@media (max-width: 1023px) {
+  .mobile-assets {
+    display: grid;
+  }
+  .asset-nav-rail {
+    display: none;
+  }
+  .asset-workspace {
+    gap: 1rem;
+  }
+  .campaigns-list .toolbar-controls .input-icon-wrap {
+    min-width: 0;
+  }
+  .mobile-assets select {
+    min-height: 2.75rem;
+  }
+}
+/* Scale rem-based spacing and type together on wide displays. Smaller screens keep the default text size. */
+@media (min-width: 1180px) {
+  html {
+    font-size: 85%;
+  }
+  .sidebar {
+    overflow: auto;
+  }
+  .shell-inner {
+    max-width: 92.5rem;
+  }
+  .auth-left {
+    max-width: 30rem;
+  }
+  .auth-form-wrap {
+    max-width: 100%;
+  }
+  .overview-grid {
+    grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  }
+  .asset-navigator-layout {
+    grid-template-columns: 23.625rem minmax(0, 1fr);
+  }
+  .asset-nav-item {
+    font-size: 1rem;
+  }
+  .metric-cell {
+    padding-left: 5.875rem;
+  }
+  .workspace .page-header h1 {
+    font-size: 2rem;
+  }
+  .workspace .page-header p {
+    font-size: 1.0625rem;
+  }
+  .workspace:has(.metrics-bar) .page-header h1 {
+    font-size: 2.375rem;
+  }
+  .workspace,
+  .workspace label,
+  .campaigns-table td,
+  .campaigns-table th,
+  .campaigns-table td p,
+  .toolbar-tabs button,
+  .toolbar-controls :is(input, select),
+  .brief label,
+  .brief .listhead p,
+  .event-tile,
+  .columns input:not([type="checkbox"]),
+  .stepper-item {
+    font-size: 0.9375rem;
+  }
+  .fields h1,
+  .heading h1 {
+    font-size: 1.6875rem;
+  }
+  .channel p,
+  .channel .forecast b,
+  .allocation,
+  .strategy aside > p,
+  .seg-legend,
+  .campaign-sub,
+  .campaign-row .status-badge {
+    font-size: 0.875rem;
+  }
+  .channel .channelname {
+    font-size: 1.0625rem;
+  }
+  .strategy {
+    grid-template-columns: minmax(0, 1fr) minmax(23.125rem, 32%);
+  }
+  .campaigns-table p {
+    max-width: min(26vw, 25rem);
+  }
+  .asset-workspace {
+    padding: 1.375rem;
+  }
+  .asset-nav-item small {
+    font-size: 0.875rem;
+  }
+  .asset-nav-item > span {
+    gap: 0.75rem;
+  }
+  .search-stage {
+    padding: 1.875rem;
+  }
+  .review-content > .listhead h2,
+  .launch-heading h1 {
+    font-size: 2.125rem;
+  }
+}

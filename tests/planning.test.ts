@@ -70,3 +70,40 @@ it("blocks overspend, zero paid allocations and empty plans", () => {
     ).error,
   ).toContain("Select");
 });
+
+it("allocates more to local discovery for tours and retains user overrides", () => {
+  const tour = { ...brief, event_type: "Campus tour" as const };
+  const defaults = recommend(tour);
+  expect(defaults[0].budget_cents).toBeGreaterThan(
+    recommend(brief)[0].budget_cents,
+  );
+  expect(defaults[0].reason).toContain("nearby");
+  expect(
+    recommend(tour, [
+      { channel: "Meta Ads", budget_cents: 5000, selected: true },
+    ])[0].budget_cents,
+  ).toBe(5000);
+});
+it("floors each paid channel before adding the free forecasts", () => {
+  const choices = recommend(brief).map((r) => ({
+    ...r,
+    budget_cents: (r.cost_per_registration_cents ?? 1) - 1,
+  }));
+  expect(summarize(brief, recommend(brief, choices)).estimate).toBe(40);
+});
+
+it("rejects the ambiguous hour at the end of daylight saving time", () => {
+  expect(() => instant("2026-11-01T01:30")).toThrow();
+});
+it.each([
+  { title: " " },
+  { program: "" },
+  { audience: "" },
+  { event_type: "Other" },
+  { goal: 0 },
+  { goal: 1.5 },
+  { budget_cents: -1 },
+  { budget_cents: 1.5 },
+])("rejects an invalid brief field %o", (invalid) => {
+  expect(briefSchema.safeParse({ ...brief, ...invalid }).success).toBe(false);
+});

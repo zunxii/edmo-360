@@ -12,6 +12,7 @@ import {
 } from "@/app/icons";
 import {
   events,
+  STATUS_LABELS,
   displayDate,
   money,
   recommend,
@@ -19,14 +20,6 @@ import {
   type Campaign,
 } from "@/lib/planning";
 import { EventThumbnail } from "../shell";
-
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  recommendations_ready: "Plan ready",
-  in_review: "In review",
-  ready_to_launch: "Ready to launch",
-  launched: "Launched",
-};
 
 type TabKey = "all" | "drafts" | "review" | "launched";
 

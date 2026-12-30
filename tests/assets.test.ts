@@ -1,23 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { generateAsset, generateCampaignAssets } from "../lib/generation";
 import {
-  generateAsset,
-  generateCampaignAssets,
   validateAssetCompliance,
   type AdContent,
   type RegistrationFormContent,
 } from "../lib/assets";
-import type { Brief } from "../lib/planning";
-
-const brief: Brief & { event_at: string } = {
-  title: "Discover the Online MBA",
-  program: "Online MBA",
-  event_type: "Webinar",
-  audience: "Working professionals",
-  event_at: "2099-01-20T22:00:00Z",
-  goal: 200,
-  budget_cents: 400000,
-};
-
+import { brief } from "./fixtures";
 describe("asset generation and compliance", () => {
   it("generates one ad per selected channel plus shared landing page and form", () => {
     const selected = ["Meta Ads", "Google Search", "Email"];
@@ -38,8 +26,16 @@ describe("asset generation and compliance", () => {
   });
 
   it("produces distinct alternative variants on regeneration", () => {
-    const v0 = generateAsset(brief, { kind: "ad", channel: "Meta Ads" }, 0) as AdContent;
-    const v1 = generateAsset(brief, { kind: "ad", channel: "Meta Ads" }, 1) as AdContent;
+    const v0 = generateAsset(
+      brief,
+      { kind: "ad", channel: "Meta Ads" },
+      0,
+    ) as AdContent;
+    const v1 = generateAsset(
+      brief,
+      { kind: "ad", channel: "Meta Ads" },
+      1,
+    ) as AdContent;
     expect(v0.variant).toBe(0);
     expect(v1.variant).toBe(1);
     expect(v0.headline).not.toBe(v1.headline);
@@ -80,7 +76,9 @@ describe("asset generation and compliance", () => {
       cta: "Register",
     };
     expect(
-      validateAssetCompliance("ad", "Meta Ads", adWithAdmissionPromise).join(" "),
+      validateAssetCompliance("ad", "Meta Ads", adWithAdmissionPromise).join(
+        " ",
+      ),
     ).toContain("admission guarantee");
     expect(
       validateAssetCompliance("ad", "Meta Ads", adWithOutcomePromise).join(" "),
@@ -108,4 +106,28 @@ describe("asset generation and compliance", () => {
       })[0],
     ).toContain("unchecked");
   });
+});
+
+it("accepts the exact Google copy limits", () => {
+  expect(
+    validateAssetCompliance("ad", "Google Search", {
+      variant: 0,
+      headline: "A".repeat(30),
+      description: "B".repeat(90),
+      cta: "Register",
+    }),
+  ).toEqual([]);
+});
+it("rejects blank or unrelated email consent labels", () => {
+  const base = generateAsset(brief, {
+    kind: "registration_form",
+    channel: null,
+  }) as RegistrationFormContent;
+  for (const label of ["", "I have read the terms"])
+    expect(
+      validateAssetCompliance("registration_form", null, {
+        ...base,
+        email_consent_label: label,
+      }).join(),
+    ).toContain("consent label");
 });

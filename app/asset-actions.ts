@@ -1,13 +1,13 @@
 "use server";
 
-import { createClient } from "@supabase/supabase-js";
+import { getServerClient } from "@/lib/server-client";
+import { launchIssue } from "@/lib/launch";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { plannerAccess } from "@/lib/access";
+import { generateAsset, generateCampaignAssets } from "@/lib/generation";
 import {
   adContentSchema,
-  generateAsset,
-  generateCampaignAssets,
   landingPageContentSchema,
   registrationFormContentSchema,
   validateAssetCompliance,
@@ -16,15 +16,10 @@ import {
 } from "@/lib/assets";
 import { eastern, type Brief } from "@/lib/planning";
 
-function getServerClient() {
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key) return null;
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
-function mapRpcError(error: { code?: string; message?: string }, fallback: string) {
+function mapRpcError(
+  error: { code?: string; message?: string },
+  fallback: string,
+) {
   if (error.code === "40001") {
     return "Campaign or asset changed. Reload before continuing.";
   }
@@ -34,7 +29,7 @@ function mapRpcError(error: { code?: string; message?: string }, fallback: strin
       : "Drafts were already generated. Reload to view them.";
   }
   if (error.code === "PGRST202") {
-    return "The Phase 4 migration is missing. Apply 20261230090000_assets_and_launch.sql.";
+    return "The asset workflow is unavailable. Check the database migrations in the README.";
   }
   return fallback;
 }
@@ -104,7 +99,7 @@ export async function generateDrafts(
     return { error: "Select at least one channel before generating drafts." };
   }
 
-  const brief: Brief & { event_at: string } = {
+  const brief: Brief = {
     title: campaign.title,
     program: campaign.program,
     event_type: campaign.event_type as Brief["event_type"],
@@ -224,7 +219,7 @@ export async function regenerateAssetDraft(
       : 0;
   const nextVariant = (currentVariant + 1) % 3;
 
-  const brief: Brief & { event_at: string } = {
+  const brief: Brief = {
     title: campaign.title,
     program: campaign.program,
     event_type: campaign.event_type as Brief["event_type"],
@@ -252,7 +247,8 @@ export async function regenerateAssetDraft(
     new_content: newContent,
     operation: "regenerate",
   });
-  if (error) return { error: mapRpcError(error, "Could not regenerate draft.") };
+  if (error)
+    return { error: mapRpcError(error, "Could not regenerate draft.") };
 
   revalidatePath("/", "layout");
   return { revision: data as number };
@@ -342,28 +338,13 @@ export async function launchCampaign(
     };
   }
 
-  const assets = (campaign.assets ?? []) as Array<{
-    id: string;
-    kind: AssetKind;
-    channel: string | null;
-    content: AssetContent;
-    approved_by: string | null;
-    approved_at: string | null;
-  }>;
-  for (const asset of assets) {
-    if (!asset.approved_by || !asset.approved_at) {
-      return { error: "All campaign assets must be approved before launch." };
-    }
-    const issues = validateAssetCompliance(
-      asset.kind,
-      asset.channel,
-      asset.content,
-    );
-    if (issues.length > 0) {
-      return { error: issues[0] };
-    }
-  }
-
+  if (campaign.status !== "ready_to_launch")
+    return { error: "Approve the strategy and every asset before launch." };
+  const issue = launchIssue(
+    campaign.recommendations ?? [],
+    campaign.assets ?? [],
+  );
+  if (issue) return { error: issue };
   const server = getServerClient();
   if (!server) return { error: "Server Supabase key is missing." };
 
