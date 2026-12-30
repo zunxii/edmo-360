@@ -14,12 +14,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <Landmark aria-hidden size={21} /> Connected University
         </header>
         <main>
-          <section>
+          <div className="surface">
             <p className="brand">
               EDMO <strong>360</strong>
             </p>
             {children}
-          </section>
+          </div>
         </main>
       </body>
     </html>

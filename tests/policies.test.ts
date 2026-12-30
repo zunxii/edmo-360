@@ -1,3 +1,5 @@
+import { recommend } from "../lib/planning";
+import { generateCampaignAssets } from "../lib/assets";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { beforeAll, afterAll, expect, it } from "vitest";
@@ -55,4 +57,229 @@ it("rejects anonymous reads", async () => {
   await expect(db.exec("select * from campaigns")).rejects.toThrow(
     /permission denied/,
   );
+});
+
+it("writes six recommendations atomically and guards approvals, revisions and audit history", async () => {
+  await db.exec("reset role");
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261230080218_campaign_planning.sql",
+      "utf8",
+    ),
+  );
+  const brief = {
+    title: "Test event",
+    event_type: "Webinar" as const,
+    program: "MBA",
+    audience: "Professionals",
+    event_at: "2099-01-01T00:00:00Z",
+    goal: 200,
+    budget_cents: 400000,
+  };
+  const rows = recommend(brief);
+  const invoke = (
+    actor: string,
+    operation: string,
+    id: string | null = null,
+    version = 1,
+  ) =>
+    db.query<{ id: string }>(
+      "select save_campaign_plan($1,$2,$3,$4,$5,$6) as id",
+      [
+        actor,
+        id,
+        version,
+        operation,
+        JSON.stringify(brief),
+        JSON.stringify(rows),
+      ],
+    );
+  await db.exec("set role authenticated");
+  await expect(invoke(marketing, "create")).rejects.toThrow(
+    /permission denied/,
+  );
+  await db.exec("set role service_role");
+  await expect(invoke(advisor, "create")).rejects.toThrow(/Marketing required/);
+  const id = (await invoke(marketing, "create")).rows[0].id;
+  expect((await db.query("select * from recommendations")).rows).toHaveLength(
+    6,
+  );
+  rows[0].budget_cents++;
+  await expect(invoke(marketing, "approve", id)).rejects.toThrow(
+    /Invalid plan/,
+  );
+  rows[0].budget_cents -= 100;
+  await invoke(marketing, "save", id);
+  await expect(invoke(marketing, "approve", id)).rejects.toThrow(/Refresh/);
+  await invoke(marketing, "approve", id, 2);
+  await expect(invoke(marketing, "edit", id, 3)).rejects.toThrow(/Refresh/);
+  expect(
+    (await db.query("select status,version from campaigns where id=$1", [id]))
+      .rows,
+  ).toEqual([{ status: "in_review", version: 3 }]);
+  expect(
+    (await db.query("select * from audit_logs where campaign_id=$1", [id]))
+      .rows,
+  ).toHaveLength(3);
+});
+
+it("manages asset generation, revision invalidation, reopening, and atomic single launch", async () => {
+  await db.exec("reset role");
+  await db.exec(
+    readFileSync(
+      "supabase/migrations/20261230090000_assets_and_launch.sql",
+      "utf8",
+    ),
+  );
+  const brief = {
+    title: "Spring Open House",
+    event_type: "Open house" as const,
+    program: "MS Data Science",
+    audience: "Working professionals",
+    event_at: "2099-05-01T18:00:00Z",
+    goal: 150,
+    budget_cents: 300000,
+  };
+  const rows = recommend(brief);
+  const selectedChannels = rows.filter((r) => r.selected).map((r) => r.channel);
+  const assetsPayload = generateCampaignAssets(brief, selectedChannels, 0);
+
+  await db.exec("set role service_role");
+  const campId = (
+    await db.query<{ id: string }>(
+      "select save_campaign_plan($1,$2,$3,$4,$5,$6) as id",
+      [
+        marketing,
+        null,
+        null,
+        "create",
+        JSON.stringify(brief),
+        JSON.stringify(rows),
+      ],
+    )
+  ).rows[0].id;
+
+  // Cannot generate before plan approval
+  await expect(
+    db.query("select generate_campaign_assets($1,$2,$3,$4)", [
+      marketing,
+      campId,
+      1,
+      JSON.stringify(assetsPayload),
+    ]),
+  ).rejects.toThrow(/Refresh/);
+
+  // Approve plan (version 1 -> 2)
+  await db.query("select save_campaign_plan($1,$2,$3,$4,$5,$6)", [
+    marketing,
+    campId,
+    1,
+    "approve",
+    JSON.stringify(brief),
+    JSON.stringify(rows),
+  ]);
+
+  // Generate assets (version 2 -> 3)
+  await db.query("select generate_campaign_assets($1,$2,$3,$4)", [
+    marketing,
+    campId,
+    2,
+    JSON.stringify(assetsPayload),
+  ]);
+
+  const assetRows = (
+    await db.query<{ id: string; revision: number; content: unknown }>(
+      "select id, revision, content from assets where campaign_id=$1 order by kind, channel",
+      [campId],
+    )
+  ).rows;
+  expect(assetRows).toHaveLength(selectedChannels.length + 2);
+
+  // Cannot launch with unapproved assets
+  await expect(
+    db.query("select launch_campaign($1,$2,$3)", [marketing, campId, 3]),
+  ).rejects.toThrow(/not ready/);
+
+  // Approve all assets
+  for (const asset of assetRows) {
+    await db.query("select approve_campaign_asset($1,$2,$3)", [
+      marketing,
+      asset.id,
+      asset.revision,
+    ]);
+  }
+  expect(
+    (await db.query<{ status: string }>("select status from campaigns where id=$1", [campId]))
+      .rows[0].status,
+  ).toBe("ready_to_launch");
+
+  // Editing an approved asset clears its approval and downgrades campaign to in_review
+  const firstAsset = assetRows[0];
+  await db.query("select save_campaign_asset($1,$2,$3,$4,$5)", [
+    marketing,
+    firstAsset.id,
+    1,
+    JSON.stringify(firstAsset.content),
+    "edit",
+  ]);
+  // Stale revision write is rejected
+  await expect(
+    db.query("select save_campaign_asset($1,$2,$3,$4,$5)", [
+      marketing,
+      firstAsset.id,
+      1,
+      JSON.stringify(firstAsset.content),
+      "edit",
+    ]),
+  ).rejects.toThrow(/Refresh/);
+
+  expect(
+    (await db.query<{ status: string }>("select status from campaigns where id=$1", [campId]))
+      .rows[0].status,
+  ).toBe("in_review");
+
+  // Re-approve edited asset at revision 2
+  const finalStatus = (
+    await db.query<{ status: string }>(
+      "select approve_campaign_asset($1,$2,$3) as status",
+      [marketing, firstAsset.id, 2],
+    )
+  ).rows[0].status;
+  expect(finalStatus).toBe("ready_to_launch");
+
+  const currentVersion = (
+    await db.query<{ version: number }>("select version from campaigns where id=$1", [campId])
+  ).rows[0].version;
+
+  // Launch atomically
+  await db.query("select launch_campaign($1,$2,$3)", [
+    marketing,
+    campId,
+    currentVersion,
+  ]);
+  expect(
+    (await db.query<{ status: string }>("select status from campaigns where id=$1", [campId]))
+      .rows[0].status,
+  ).toBe("launched");
+  expect(
+    (await db.query("select * from launches where campaign_id=$1", [campId])).rows,
+  ).toHaveLength(1);
+
+  // Duplicate launch is prevented
+  await expect(
+    db.query("select launch_campaign($1,$2,$3)", [
+      marketing,
+      campId,
+      currentVersion + 1,
+    ]),
+  ).rejects.toThrow(/already launched/);
+
+  // Reopening a launched campaign is blocked
+  await expect(
+    db.query("select reopen_campaign_plan($1,$2,$3)", [
+      marketing,
+      campId,
+      currentVersion + 1,
+    ]),
+  ).rejects.toThrow(/Refresh/);
 });
