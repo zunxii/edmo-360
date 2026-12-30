@@ -10,8 +10,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header>
-          <Landmark aria-hidden size={21} /> Connected University
+        <header className="site-header">
+          <Landmark aria-hidden size={20} /> Connected University
         </header>
         <main>
           <div className="surface">

@@ -209,8 +209,12 @@ it("manages asset generation, revision invalidation, reopening, and atomic singl
     ]);
   }
   expect(
-    (await db.query<{ status: string }>("select status from campaigns where id=$1", [campId]))
-      .rows[0].status,
+    (
+      await db.query<{ status: string }>(
+        "select status from campaigns where id=$1",
+        [campId],
+      )
+    ).rows[0].status,
   ).toBe("ready_to_launch");
 
   // Editing an approved asset clears its approval and downgrades campaign to in_review
@@ -234,8 +238,12 @@ it("manages asset generation, revision invalidation, reopening, and atomic singl
   ).rejects.toThrow(/Refresh/);
 
   expect(
-    (await db.query<{ status: string }>("select status from campaigns where id=$1", [campId]))
-      .rows[0].status,
+    (
+      await db.query<{ status: string }>(
+        "select status from campaigns where id=$1",
+        [campId],
+      )
+    ).rows[0].status,
   ).toBe("in_review");
 
   // Re-approve edited asset at revision 2
@@ -248,8 +256,26 @@ it("manages asset generation, revision invalidation, reopening, and atomic singl
   expect(finalStatus).toBe("ready_to_launch");
 
   const currentVersion = (
-    await db.query<{ version: number }>("select version from campaigns where id=$1", [campId])
+    await db.query<{ version: number }>(
+      "select version from campaigns where id=$1",
+      [campId],
+    )
   ).rows[0].version;
+
+  await expect(
+    db.query("select launch_campaign($1,$2,$3)", [
+      advisor,
+      campId,
+      currentVersion,
+    ]),
+  ).rejects.toThrow(/Marketing required/);
+  await expect(
+    db.query("select launch_campaign($1,$2,$3)", [
+      marketing,
+      campId,
+      currentVersion - 1,
+    ]),
+  ).rejects.toThrow(/not ready/);
 
   // Launch atomically
   await db.query("select launch_campaign($1,$2,$3)", [
@@ -258,11 +284,16 @@ it("manages asset generation, revision invalidation, reopening, and atomic singl
     currentVersion,
   ]);
   expect(
-    (await db.query<{ status: string }>("select status from campaigns where id=$1", [campId]))
-      .rows[0].status,
+    (
+      await db.query<{ status: string }>(
+        "select status from campaigns where id=$1",
+        [campId],
+      )
+    ).rows[0].status,
   ).toBe("launched");
   expect(
-    (await db.query("select * from launches where campaign_id=$1", [campId])).rows,
+    (await db.query("select * from launches where campaign_id=$1", [campId]))
+      .rows,
   ).toHaveLength(1);
 
   // Duplicate launch is prevented
@@ -282,4 +313,21 @@ it("manages asset generation, revision invalidation, reopening, and atomic singl
       currentVersion + 1,
     ]),
   ).rejects.toThrow(/Refresh/);
+  const history = await db.query(
+    `select l.launched_by, a.user_id, a.created_at = l.launched_at as same_time,
+      jsonb_array_length(l.snapshot->'assets') as assets,
+      jsonb_array_length(l.snapshot->'recommendations') as channels
+     from launches l join audit_logs a using(campaign_id)
+     where campaign_id=$1 and a.action='campaign.launch'`,
+    [campId],
+  );
+  expect(history.rows).toEqual([
+    {
+      launched_by: marketing,
+      user_id: marketing,
+      same_time: true,
+      assets: assetRows.length,
+      channels: selectedChannels.length,
+    },
+  ]);
 });

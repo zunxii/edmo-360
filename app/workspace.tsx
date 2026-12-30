@@ -4,9 +4,8 @@ import { redirect } from "next/navigation";
 import { plannerAccess } from "@/lib/access";
 import { Dashboard, Editor } from "./planner";
 import { notFound } from "next/navigation";
-import { signOut } from "./login/actions";
-import { LogOut } from "lucide-react";
 import Link from "next/link";
+import { AppShell } from "./shell";
 
 async function Workspace({ id }: { id?: string }) {
   await io();
@@ -35,6 +34,25 @@ async function Workspace({ id }: { id?: string }) {
   let assets: unknown[] = [];
   let auditLogs: unknown[] = [];
   let launch: unknown = null;
+  let overviewAudit: unknown[] = [];
+  let overviewAssets: Array<{
+    campaign_id: string;
+    approved_at: string | null;
+  }> = [];
+
+  if (!id && !error) {
+    const [recentAuditRes, allAssetsRes] = await Promise.all([
+      access.db
+        .from("audit_logs")
+        .select("id,campaign_id,user_id,action,entity_id,metadata,created_at")
+        .order("created_at", { ascending: false })
+        .limit(6),
+      access.db.from("assets").select("campaign_id,approved_at"),
+    ]);
+    overviewAudit = recentAuditRes.data ?? [];
+    overviewAssets = (allAssetsRes.data ?? []) as typeof overviewAssets;
+  }
+
   if (id && id !== "new" && current) {
     const [assetsRes, auditRes, launchRes] = await Promise.all([
       access.db
@@ -56,24 +74,29 @@ async function Workspace({ id }: { id?: string }) {
         .eq("campaign_id", id)
         .maybeSingle(),
     ]);
+    if (
+      assetsRes.error ||
+      auditRes.error ||
+      launchRes.error ||
+      (current.status === "launched" && !launchRes.data)
+    ) {
+      return (
+        <AppShell activeNav="campaigns">
+          <p role="alert">
+            Campaign details could not be loaded. Refresh to retry.
+          </p>
+          <Link href="/" className="back mt-3">
+            Back to overview
+          </Link>
+        </AppShell>
+      );
+    }
     assets = assetsRes.data ?? [];
     auditLogs = auditRes.data ?? [];
     launch = launchRes.data ?? null;
   }
   return (
-    <div className="workspace">
-      <nav>
-        <Link href="/" className="wordmark">
-          EDMO <strong>360</strong>
-        </Link>
-        <span className="role">Marketing</span>
-        <form action={signOut}>
-          <button className="quiet">
-            <LogOut size={16} />
-            Sign out
-          </button>
-        </form>
-      </nav>
+    <AppShell activeNav={id ? "campaigns" : "overview"}>
       {error ? (
         <p role="alert">Could not load campaigns. Refresh to try again.</p>
       ) : id ? (
@@ -86,9 +109,13 @@ async function Workspace({ id }: { id?: string }) {
           currentUserId={access.user.id}
         />
       ) : (
-        <Dashboard campaigns={data ?? []} />
+        <Dashboard
+          campaigns={data ?? []}
+          recentAuditLogs={overviewAudit as never}
+          assetStatuses={overviewAssets}
+        />
       )}
-    </div>
+    </AppShell>
   );
 }
 export function PlannerPage({ id }: { id?: string }) {
